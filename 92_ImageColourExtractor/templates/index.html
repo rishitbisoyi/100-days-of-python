@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChromaExtract — Top 10 Image Colors</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 1.25rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 700;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-dots {
+      display: flex;
+      gap: 4px;
+    }
+
+    .brand-dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 2rem auto;
+      padding: 0 1.5rem 4rem;
+    }
+
+    .upload-zone {
+      background: var(--surface);
+      border: 2px dashed #cbd5e1;
+      border-radius: 16px;
+      padding: 3rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background-color 0.2s, transform 0.15s;
+    }
+
+    .upload-zone:hover,
+    .upload-zone.dragover {
+      border-color: var(--accent);
+      background: #eff6ff;
+    }
+
+    .upload-zone h2 {
+      font-size: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .upload-zone p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .btn {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      padding: 0.65rem 1.4rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: background-color 0.2s;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+    }
+
+    #file-input {
+      display: none;
+    }
+
+    .error-msg {
+      margin-top: 1rem;
+      padding: 0.85rem 1rem;
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      display: none;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      margin: 2rem 0;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .results {
+      display: none;
+      margin-top: 2.5rem;
+      gap: 2rem;
+    }
+
+    .results.visible {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+
+    .preview-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .preview-card img {
+      max-width: 100%;
+      max-height: 360px;
+      border-radius: 10px;
+      object-fit: contain;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 1rem;
+    }
+
+    .section-header h3 {
+      font-size: 1.2rem;
+    }
+
+    .section-header span {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 1rem;
+    }
+
+    .swatch-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      user-select: none;
+    }
+
+    .swatch-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    .swatch-color {
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.05em;
+      position: relative;
+    }
+
+    .copy-badge {
+      opacity: 0;
+      padding: 0.35rem 0.85rem;
+      border: 2px solid currentColor;
+      border-radius: 6px;
+      transition: opacity 0.15s;
+      text-transform: uppercase;
+      font-size: 0.8rem;
+    }
+
+    .swatch-card:hover .copy-badge {
+      opacity: 1;
+    }
+
+    .swatch-info {
+      padding: 0.85rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .swatch-hex {
+      font-weight: 700;
+      font-size: 1rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .swatch-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 0.7rem 1.4rem;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-dots">
+        <span style="background:#1abc9c"></span>
+        <span style="background:#3498db"></span>
+        <span style="background:#9b59b6"></span>
+        <span style="background:#e74c3c"></span>
+        <span style="background:#f1c40f"></span>
+      </div>
+      ChromaExtract
+    </div>
+    <div class="subtitle">Upload an image to extract its top 10 most common colours</div>
+  </header>
+
+  <main>
+    <div class="upload-zone" id="upload-zone">
+      <h2>Drop your image here</h2>
+      <p>Supports PNG, JPG, GIF, WEBP, and BMP (max 16 MB)</p>
+      <button type="button" class="btn" id="browse-btn">Choose Image</button>
+      <input type="file" id="file-input" accept="image/*" />
+    </div>
+
+    <div class="error-msg" id="error-msg"></div>
+    <div class="loading" id="loading">Analysing pixels with NumPy...</div>
+
+    <div class="results" id="results">
+      <div class="preview-card">
+        <img id="preview-img" src="" alt="Uploaded preview" />
+      </div>
+
+      <div>
+        <div class="section-header">
+          <h3>Top 10 Colours</h3>
+          <span>Click any swatch to copy its HEX code</span>
+        </div>
+        <div class="palette-grid" id="palette-grid"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    const uploadZone = document.getElementById("upload-zone");
+    const fileInput = document.getElementById("file-input");
+    const browseBtn = document.getElementById("browse-btn");
+    const errorMsg = document.getElementById("error-msg");
+    const loading = document.getElementById("loading");
+    const results = document.getElementById("results");
+    const previewImg = document.getElementById("preview-img");
+    const paletteGrid = document.getElementById("palette-grid");
+    const toast = document.getElementById("toast");
+
+    let toastTimer = null;
+
+    browseBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      fileInput.click();
+    });
+
+    uploadZone.addEventListener("click", () => fileInput.click());
+
+    uploadZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      uploadZone.classList.add("dragover");
+    });
+
+    uploadZone.addEventListener("dragleave", () => {
+      uploadZone.classList.remove("dragover");
+    });
+
+    uploadZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      uploadZone.classList.remove("dragover");
+      if (e.dataTransfer.files.length > 0) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files.length > 0) {
+        handleFile(fileInput.files[0]);
+      }
+    });
+
+    function showError(msg) {
+      errorMsg.textContent = msg;
+      errorMsg.style.display = "block";
+    }
+
+    function clearError() {
+      errorMsg.style.display = "none";
+      errorMsg.textContent = "";
+    }
+
+    function showToast(text) {
+      toast.textContent = text;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    async function handleFile(file) {
+      clearError();
+      loading.style.display = "block";
+      results.classList.remove("visible");
+
+      const formData = new FormData();
+      formData.append("image", file);
+
+      try {
+        const res = await fetch("/api/extract", {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showError(data.error || "Something went wrong.");
+          return;
+        }
+
+        previewImg.src = data.preview;
+        renderPalette(data.colors);
+        results.classList.add("visible");
+      } catch (err) {
+        showError("Network error while uploading image.");
+      } finally {
+        loading.style.display = "none";
+      }
+    }
+
+    function renderPalette(colors) {
+      paletteGrid.innerHTML = "";
+      colors.forEach((c) => {
+        const card = document.createElement("div");
+        card.className = "swatch-card";
+        card.innerHTML = `
+          <div class="swatch-color" style="background:${c.hex}; color:${c.text_color};">
+            <span class="copy-badge">Copy</span>
+          </div>
+          <div class="swatch-info">
+            <div class="swatch-hex">${c.hex}</div>
+            <div class="swatch-meta">
+              <span>${c.rgb}</span>
+              <span>${c.percentage}%</span>
+            </div>
+          </div>
+        `;
+        card.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(c.hex);
+            showToast(`Copied ${c.hex}`);
+          } catch {
+            showToast(c.hex);
+          }
+        });
+        paletteGrid.appendChild(card);
+      });
+    }
+  </script>
+</body>
+</html>
