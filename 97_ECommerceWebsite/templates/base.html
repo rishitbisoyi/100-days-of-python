@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Curious Goods Store{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  </head>
+  <body>
+    <header class="navbar">
+      <div class="container nav-inner">
+        <a class="brand" href="{{ url_for('index') }}">Curious Goods</a>
+        <nav class="nav-links">
+          <a class="nav-link" href="{{ url_for('index') }}">Shop</a>
+          {% if current_user.is_authenticated %}
+            <a class="nav-link" href="{{ url_for('orders_view') }}">Orders</a>
+            <form action="{{ url_for('logout') }}" method="post" style="display:inline;">
+              <button type="submit" class="nav-link" style="background:none;border:none;cursor:pointer;">
+                Sign out ({{ current_user.name }})
+              </button>
+            </form>
+          {% else %}
+            <a class="nav-link" href="{{ url_for('login') }}">Sign in</a>
+            <a class="nav-link" href="{{ url_for('register') }}">Register</a>
+          {% endif %}
+          <a class="cart-pill" href="{{ url_for('cart_view') }}">
+            Cart ({{ cart_count }})
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-list">
+            {% for category, message in messages %}
+              <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        Curious Goods Store &middot; Powered by Flask &amp; Stripe Checkout
+      </div>
+    </footer>
+  </body>
+</html>

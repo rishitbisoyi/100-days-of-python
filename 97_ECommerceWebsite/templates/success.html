@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Order Confirmed — Curious Goods{% endblock %}
+
+{% block content %}
+  <div class="auth-wrap panel" style="max-width:560px; text-align:center;">
+    <h1 style="margin-top:0; color:var(--success);">Payment Successful!</h1>
+    <p>
+      Thank you for your order.
+      {% if order %}
+        Order <strong>#{{ order.id }}</strong> (${{ "%.2f"|format(order.total_cents / 100) }}) is confirmed.
+      {% endif %}
+    </p>
+    <div style="display:flex; justify-content:center; gap:12px; margin-top:20px;">
+      <a class="btn btn-primary" href="{{ url_for('orders_view') }}">View Orders</a>
+      <a class="btn btn-outline" href="{{ url_for('index') }}">Back to Store</a>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Checkout Cancelled — Curious Goods{% endblock %}
+
+{% block content %}
+  <div class="auth-wrap panel" style="max-width:560px; text-align:center;">
+    <h1 style="margin-top:0;">Checkout Cancelled</h1>
+    <p>No charge was made. Your cart items are still waiting for you.</p>
+    <div style="display:flex; justify-content:center; gap:12px; margin-top:20px;">
+      <a class="btn btn-primary" href="{{ url_for('cart_view') }}">Return to Cart</a>
+      <a class="btn btn-outline" href="{{ url_for('index') }}">Continue Shopping</a>
+    </div>
+  </div>
+{% endblock %}

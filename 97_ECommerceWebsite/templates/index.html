@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Curious Goods — Store{% endblock %}
+
+{% block content %}
+  <section class="hero">
+    <div>
+      <h1>Big Questions. Tangible Merch.</h1>
+      <p>
+        Posters, apparel, mugs, and notebooks for people who spend too much time
+        thinking about the universe and procrastinating.
+      </p>
+    </div>
+  </section>
+
+  <section class="filter-bar">
+    <div class="pills">
+      <a class="pill {% if not active_category %}active{% endif %}" href="{{ url_for('index') }}">All</a>
+      {% for cat in categories %}
+        <a
+          class="pill {% if active_category == cat %}active{% endif %}"
+          href="{{ url_for('index', category=cat, q=search_query) }}"
+        >
+          {{ cat }}
+        </a>
+      {% endfor %}
+    </div>
+
+    <form class="search-form" method="get" action="{{ url_for('index') }}">
+      {% if active_category %}
+        <input type="hidden" name="category" value="{{ active_category }}" />
+      {% endif %}
+      <input
+        class="input"
+        type="search"
+        name="q"
+        placeholder="Search merch..."
+        value="{{ search_query }}"
+        style="width: 210px;"
+      />
+      <button class="btn btn-outline" type="submit">Search</button>
+    </form>
+  </section>
+
+  {% if products %}
+    <section class="grid">
+      {% for product in products %}
+        <article class="card">
+          <a href="{{ url_for('product_detail', slug=product.slug) }}">
+            <div class="art-box" style="background: {{ product.color_hex }};">
+              {% if product.badge %}
+                <span class="badge">{{ product.badge }}</span>
+              {% endif %}
+              <span>{{ product.name }}</span>
+            </div>
+          </a>
+          <div class="card-body">
+            <a href="{{ url_for('product_detail', slug=product.slug) }}">
+              <h2 class="card-title">{{ product.name }}</h2>
+            </a>
+            <p class="card-sub">{{ product.subtitle }}</p>
+            <div class="card-footer">
+              <span class="price">${{ "%.2f"|format(product.price_dollars) }}</span>
+              <form method="post" action="{{ url_for('cart_add', product_id=product.id) }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}" />
+                <button class="btn btn-primary" type="submit">Add to Cart</button>
+              </form>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+  {% else %}
+    <div class="panel" style="margin-bottom: 48px;">
+      <p>No products matched your search. <a href="{{ url_for('index') }}" style="text-decoration:underline;">Reset filters</a>.</p>
+    </div>
+  {% endif %}
+{% endblock %}

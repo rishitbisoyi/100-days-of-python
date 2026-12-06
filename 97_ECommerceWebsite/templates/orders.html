@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Your Orders — Curious Goods{% endblock %}
+
+{% block content %}
+  <div style="margin: 32px 0 56px;">
+    <h1 style="margin-bottom: 20px;">Order History</h1>
+    {% if orders %}
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        {% for order in orders %}
+          <div class="panel">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+              <strong>Order #{{ order.id }}</strong>
+              <span style="text-transform:uppercase; font-size:0.85rem; font-weight:700;">
+                {{ order.status }}
+              </span>
+              <strong>${{ "%.2f"|format(order.total_cents / 100) }}</strong>
+            </div>
+            <ul style="margin:0; padding-left:20px; color:var(--muted);">
+              {% for item in order.items %}
+                <li>{{ item.product.name }} &times; {{ item.quantity }} (${{ "%.2f"|format(item.price_cents / 100) }})</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="panel">
+        <p style="margin:0 0 14px;">You haven't placed any orders yet.</p>
+        <a class="btn btn-primary" href="{{ url_for('index') }}">Start Shopping</a>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

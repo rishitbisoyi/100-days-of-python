@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Your Cart — Curious Goods{% endblock %}
+
+{% block content %}
+  <div style="margin: 32px 0 56px;">
+    <h1 style="margin-bottom: 20px;">Your Cart</h1>
+
+    {% if items %}
+      <div class="panel">
+        <table class="cart-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Price</th>
+              <th>Quantity</th>
+              <th>Total</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for entry in items %}
+              <tr>
+                <td>
+                  <a href="{{ url_for('product_detail', slug=entry.product.slug) }}" style="font-weight:600;">
+                    {{ entry.product.name }}
+                  </a>
+                </td>
+                <td>${{ "%.2f"|format(entry.product.price_dollars) }}</td>
+                <td>
+                  <form method="post" action="{{ url_for('cart_update', product_id=entry.product.id) }}" style="display:flex; gap:8px; align-items:center;">
+                    <input class="input" type="number" name="quantity" value="{{ entry.quantity }}" min="0" max="20" style="width:76px;" />
+                    <button class="btn btn-outline" type="submit">Update</button>
+                  </form>
+                </td>
+                <td>${{ "%.2f"|format(entry.line_total_cents / 100) }}</td>
+                <td>
+                  <form method="post" action="{{ url_for('cart_remove', product_id=entry.product.id) }}">
+                    <button class="btn btn-danger" type="submit">Remove</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:24px; flex-wrap:wrap; gap:16px;">
+          <a class="btn btn-outline" href="{{ url_for('index') }}">Continue Shopping</a>
+          <div style="display:flex; align-items:center; gap:20px;">
+            <span style="font-size:1.25rem; font-weight:800;">
+              Subtotal: ${{ "%.2f"|format(total_cents / 100) }}
+            </span>
+            {% if current_user.is_authenticated %}
+              <form method="post" action="{{ url_for('create_checkout_session') }}">
+                <button class="btn btn-primary" type="submit">Checkout with Stripe</button>
+              </form>
+            {% else %}
+              <a class="btn btn-primary" href="{{ url_for('login', next=url_for('cart_view')) }}">
+                Sign in to Checkout
+              </a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="panel">
+        <p style="margin:0 0 16px;">Your cart is empty.</p>
+        <a class="btn btn-primary" href="{{ url_for('index') }}">Browse the Store</a>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}
