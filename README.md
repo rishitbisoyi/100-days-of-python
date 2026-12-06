@@ -1,4 +1,4 @@
-# 🐍 100 Days of Python – Projects by Rishit
+# 100 Days of Python – Projects by Rishit
 
 This repository contains projects and exercises completed throughout my journey with [Dr. Angela Yu's 100 Days of Code: The Complete Python Pro Bootcamp](https://www.udemy.com/course/100-days-of-code/) on Udemy.
 
