@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Cafes — Cafe &amp; Wi-Fi Finder{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>Remote-Work Friendly Cafes</h1>
+  <p>Discover spots with reliable Wi-Fi, power sockets, and great coffee.</p>
+</section>
+
+<form class="filter-bar" method="get" action="{{ url_for('index') }}">
+  <input
+    type="text"
+    name="q"
+    value="{{ search }}"
+    placeholder="Search by cafe name or neighborhood..."
+    class="search-input"
+  />
+  <label class="chip"><input type="checkbox" name="wifi" value="1" {% if wifi %}checked{% endif %} /> Wi-Fi</label>
+  <label class="chip"><input type="checkbox" name="sockets" value="1" {% if sockets %}checked{% endif %} /> Sockets</label>
+  <label class="chip"><input type="checkbox" name="toilet" value="1" {% if toilet %}checked{% endif %} /> Toilet</label>
+  <label class="chip"><input type="checkbox" name="calls" value="1" {% if calls %}checked{% endif %} /> Calls OK</label>
+  <button type="submit" class="btn btn-primary">Filter</button>
+  {% if search or wifi or sockets or toilet or calls %}
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">Reset</a>
+  {% endif %}
+</form>
+
+<p class="results-count">Showing {{ cafes|length }} cafe{{ '' if cafes|length == 1 else 's' }}</p>
+
+{% if cafes %}
+<section class="cafe-grid">
+  {% for cafe in cafes %}
+  <article class="cafe-card">
+    <div class="card-img-wrap">
+      <img
+        src="{{ cafe.img_url }}"
+        alt="{{ cafe.name }}"
+        loading="lazy"
+        onerror="this.onerror=null;this.src='https://placehold.co/600x400?text=No+Image';"
+      />
+      <span class="price-pill">{{ cafe.coffee_price or 'N/A' }}</span>
+    </div>
+    <div class="card-body">
+      <h2>{{ cafe.name }}</h2>
+      <p class="location">📍 {{ cafe.location }} · Seats: {{ cafe.seats or 'N/A' }}</p>
+
+      <div class="badges">
+        <span class="badge {{ 'yes' if cafe.has_wifi else 'no' }}">Wi-Fi</span>
+        <span class="badge {{ 'yes' if cafe.has_sockets else 'no' }}">Sockets</span>
+        <span class="badge {{ 'yes' if cafe.has_toilet else 'no' }}">Toilet</span>
+        <span class="badge {{ 'yes' if cafe.can_take_calls else 'no' }}">Calls</span>
+      </div>
+
+      <div class="card-actions">
+        <a href="{{ cafe.map_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+          Open Map ↗
+        </a>
+        <form
+          method="post"
+          action="{{ url_for('delete_cafe', cafe_id=cafe.id) }}"
+          onsubmit="return confirm('Delete {{ cafe.name }}?');"
+        >
+          <button type="submit" class="btn btn-danger">Delete</button>
+        </form>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% else %}
+<div class="empty-state">
+  <p>No cafes matched your filters.</p>
+  <a href="{{ url_for('index') }}" class="btn btn-secondary">Clear Filters</a>
+</div>
+{% endif %}
+{% endblock %}

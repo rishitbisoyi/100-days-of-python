@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Add Cafe — Cafe &amp; Wi-Fi Finder{% endblock %}
+
+{% block content %}
+<section class="form-card">
+  <h1>Add a New Cafe</h1>
+  <p>Share a great spot with Wi-Fi and coffee.</p>
+
+  <form method="post" action="{{ url_for('add_cafe') }}" class="cafe-form">
+    <label>
+      Cafe Name *
+      <input type="text" name="name" required placeholder="e.g. Monmouth Coffee" />
+    </label>
+
+    <label>
+      Location / Neighborhood *
+      <input type="text" name="location" required placeholder="e.g. Borough Market" />
+    </label>
+
+    <label>
+      Google Maps URL *
+      <input type="url" name="map_url" required placeholder="https://maps.google.com/..." />
+    </label>
+
+    <label>
+      Image URL *
+      <input type="url" name="img_url" required placeholder="https://..." />
+    </label>
+
+    <div class="two-col">
+      <label>
+        Seats
+        <input type="text" name="seats" placeholder="e.g. 20-30" />
+      </label>
+      <label>
+        Coffee Price
+        <input type="text" name="coffee_price" placeholder="e.g. £2.80" />
+      </label>
+    </div>
+
+    <div class="checkbox-grid">
+      <label class="chip"><input type="checkbox" name="has_wifi" /> Has Wi-Fi</label>
+      <label class="chip"><input type="checkbox" name="has_sockets" /> Has Power Sockets</label>
+      <label class="chip"><input type="checkbox" name="has_toilet" /> Has Toilet</label>
+      <label class="chip"><input type="checkbox" name="can_take_calls" /> Can Take Calls</label>
+    </div>
+
+    <div class="form-actions">
+      <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">Add Cafe</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
