@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrewFinder — Python &amp; Flask</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🍺</span>
+        <h1>BrewFinder</h1>
+      </div>
+      <p class="subtitle">
+        Explore craft breweries worldwide using Python, Flask, and the
+        <a href="https://www.openbrewerydb.org/" target="_blank" rel="noopener noreferrer">Open Brewery DB</a>
+        REST API.
+      </p>
+
+      <form method="get" action="{{ url_for('index') }}" class="search-bar" role="search">
+        <input
+          type="text"
+          name="name"
+          value="{{ name }}"
+          placeholder="Search brewery name..."
+          aria-label="Search brewery name"
+        />
+        <input
+          type="text"
+          name="city"
+          value="{{ city }}"
+          placeholder="City (e.g. Portland, Austin)"
+          aria-label="Filter by city"
+        />
+        <select name="type" aria-label="Filter by brewery type">
+          <option value="">All Types</option>
+          {% for b_type in brewery_types %}
+            <option value="{{ b_type }}" {% if selected_type == b_type %}selected{% endif %}>
+              {{ b_type | capitalize }}
+            </option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary">Search</button>
+        <a href="{{ url_for('index', random=1) }}" class="btn btn-secondary">Surprise Me</a>
+      </form>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    {% if error %}
+      <div class="status-bar error">{{ error }}</div>
+    {% elif is_random %}
+      <div class="status-bar">Here are {{ breweries | length }} random breweries to explore!</div>
+    {% elif breweries %}
+      <div class="status-bar">Showing {{ breweries | length }} breweries (page {{ page }}).</div>
+    {% else %}
+      <div class="status-bar">No breweries found matching your filters. Try broadening your search.</div>
+    {% endif %}
+
+    <section class="results-grid" aria-label="Brewery results">
+      {% for b in breweries %}
+        <article class="card">
+          <div class="card-header">
+            <h2 class="card-title">{{ b.name or 'Unnamed Brewery' }}</h2>
+            <span class="badge">{{ b.brewery_type or 'unknown' }}</span>
+          </div>
+          <div class="card-meta">
+            <p>📍 {{ b.formatted_address }}</p>
+            {% if b.phone %}
+              <p>📞 {{ b.phone }}</p>
+            {% endif %}
+          </div>
+          {% if b.website_url or (b.latitude and b.longitude) %}
+            <div class="card-actions">
+              {% if b.website_url %}
+                <a class="card-link" href="{{ b.website_url }}" target="_blank" rel="noopener noreferrer">
+                  Visit Website →
+                </a>
+              {% endif %}
+              {% if b.latitude and b.longitude %}
+                <a
+                  class="card-link"
+                  href="https://www.google.com/maps?q={{ b.latitude }},{{ b.longitude }}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  View on Map →
+                </a>
+              {% endif %}
+            </div>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </section>
+
+    {% if not is_random and breweries %}
+      <nav class="pagination" aria-label="Pagination">
+        {% if page > 1 %}
+          <a
+            class="btn btn-secondary"
+            href="{{ url_for('index', name=name, city=city, type=selected_type, page=page - 1) }}"
+          >Previous</a>
+        {% else %}
+          <span class="btn btn-secondary disabled">Previous</span>
+        {% endif %}
+
+        <span class="page-info">Page {{ page }}</span>
+
+        {% if breweries | length >= per_page %}
+          <a
+            class="btn btn-secondary"
+            href="{{ url_for('index', name=name, city=city, type=selected_type, page=page + 1) }}"
+          >Next</a>
+        {% else %}
+          <span class="btn btn-secondary disabled">Next</span>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>Powered by <a href="https://www.openbrewerydb.org/" target="_blank" rel="noopener noreferrer">Open Brewery DB</a></p>
+    </div>
+  </footer>
+</body>
+</html>
