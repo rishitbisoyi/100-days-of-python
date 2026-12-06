@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ data.name }} — Portfolio</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">{{ data.name }}</a>
+      <nav class="nav-links">
+        <a href="#about">About</a>
+        <a href="#skills">Skills</a>
+        <a href="#projects">Projects</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero container">
+      <p class="eyebrow">Hello, I'm</p>
+      <h1>{{ data.name }}</h1>
+      <p class="role">{{ data.role }}</p>
+      <p class="tagline">{{ data.tagline }}</p>
+      <div class="hero-actions">
+        <a href="#projects" class="btn btn-primary">View Projects</a>
+        <a href="#contact" class="btn btn-secondary">Get in Touch</a>
+      </div>
+    </section>
+
+    <section id="about" class="section container">
+      <h2>About Me</h2>
+      <p class="about-text">{{ data.about }}</p>
+    </section>
+
+    <section id="skills" class="section container">
+      <h2>Skills</h2>
+      <ul class="skills-grid">
+        {% for skill in data.skills %}
+          <li class="skill-pill">{{ skill }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section id="projects" class="section container">
+      <h2>Projects</h2>
+      <div class="projects-grid">
+        {% for project in data.projects %}
+          <article class="card">
+            <h3>{{ project.title }}</h3>
+            <p>{{ project.description }}</p>
+            <div class="tags">
+              {% for tag in project.tags %}
+                <span class="tag">{{ tag }}</span>
+              {% endfor %}
+            </div>
+            <a href="{{ project.link }}" class="card-link">View Project &rarr;</a>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="contact" class="section container">
+      <h2>Contact</h2>
+      <form id="contact-form" class="contact-form">
+        <div class="field">
+          <label for="name">Name</label>
+          <input id="name" name="name" type="text" placeholder="Your name" required />
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label for="message">Message</label>
+          <textarea id="message" name="message" rows="4" placeholder="Say hello..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Send Message</button>
+        <p id="form-status" class="form-status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>&copy; {{ data.name }}</span>
+      <div class="socials">
+        <a href="{{ data.github }}" target="_blank" rel="noopener">GitHub</a>
+        <a href="{{ data.linkedin }}" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="mailto:{{ data.email }}">Email</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const form = document.getElementById("contact-form");
+    const statusEl = document.getElementById("form-status");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      statusEl.textContent = "Sending...";
+      statusEl.className = "form-status";
+
+      const formData = new FormData(form);
+      const body = Object.fromEntries(formData.entries());
+
+      try {
+        const res = await fetch("/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const result = await res.json();
+        if (res.ok && result.ok) {
+          statusEl.textContent = result.message;
+          statusEl.classList.add("success");
+          form.reset();
+        } else {
+          statusEl.textContent = result.error || "Something went wrong.";
+          statusEl.classList.add("error");
+        }
+      } catch {
+        statusEl.textContent = "Network error. Please try again.";
+        statusEl.classList.add("error");
+      }
+    });
+  </script>
+</body>
+</html>
