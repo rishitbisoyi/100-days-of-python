@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kanban Task Manager</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">📋 Kanban Task Manager</div>
+      <div class="topbar-controls">
+        <input id="searchInput" type="text" placeholder="Filter tasks..." />
+        <select id="priorityFilter">
+          <option value="all">All Priorities</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <button id="openModalBtn" class="btn btn-primary">+ New Task</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="board">
+    {% set columns = [('todo', 'To Do'), ('in_progress', 'In Progress'), ('done', 'Done')] %}
+    {% for col_key, col_title in columns %}
+    <section class="column" data-status="{{ col_key }}">
+      <div class="column-header">
+        <h2>{{ col_title }}</h2>
+        <span class="count-pill" id="count-{{ col_key }}">0</span>
+      </div>
+      <div class="card-list" data-status="{{ col_key }}">
+        {% for task in tasks if task.status == col_key %}
+        <article
+          class="task-card"
+          draggable="true"
+          data-id="{{ task.id }}"
+          data-status="{{ task.status }}"
+          data-priority="{{ task.priority }}"
+          data-title="{{ task.title|lower }}"
+          data-desc="{{ task.description|lower }}"
+        >
+          <div class="card-top">
+            <span class="priority-badge priority-{{ task.priority }}">{{ task.priority|capitalize }}</span>
+            {% if task.due_date %}
+              <span class="due-date">📅 {{ task.due_date }}</span>
+            {% endif %}
+          </div>
+          <h3>{{ task.title }}</h3>
+          {% if task.description %}
+            <p class="desc">{{ task.description }}</p>
+          {% endif %}
+          <div class="card-footer">
+            <div class="move-btns">
+              {% if col_key != 'todo' %}
+                <button class="btn-icon" onclick="moveTask({{ task.id }}, '{{ 'todo' if col_key == 'in_progress' else 'in_progress' }}')" title="Move Left">←</button>
+              {% endif %}
+              {% if col_key != 'done' %}
+                <button class="btn-icon" onclick="moveTask({{ task.id }}, '{{ 'in_progress' if col_key == 'todo' else 'done' }}')" title="Move Right">→</button>
+              {% endif %}
+            </div>
+            <button class="btn-delete" onclick="deleteTask({{ task.id }})">Delete</button>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endfor %}
+  </main>
+
+  <dialog id="taskModal" class="modal">
+    <form id="taskForm" class="modal-form">
+      <h2>Create New Task</h2>
+      <label>
+        Title *
+        <input type="text" name="title" required placeholder="e.g. Review pull request" />
+      </label>
+      <label>
+        Description
+        <textarea name="description" rows="3" placeholder="Optional details..."></textarea>
+      </label>
+      <div class="two-col">
+        <label>
+          Column
+          <select name="status">
+            <option value="todo">To Do</option>
+            <option value="in_progress">In Progress</option>
+            <option value="done">Done</option>
+          </select>
+        </label>
+        <label>
+          Priority
+          <select name="priority">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+      </div>
+      <label>
+        Due Date
+        <input type="date" name="due_date" />
+      </label>
+      <div class="modal-actions">
+        <button type="button" id="closeModalBtn" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Task</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const modal = document.getElementById("taskModal");
+    document.getElementById("openModalBtn").onclick = () => modal.showModal();
+    document.getElementById("closeModalBtn").onclick = () => modal.close();
+
+    function updateCounts() {
+      ["todo", "in_progress", "done"].forEach((status) => {
+        const list = document.querySelector(`.card-list[data-status="${status}"]`);
+        const visible = [...list.querySelectorAll(".task-card")].filter(
+          (c) => c.style.display !== "none"
+        );
+        document.getElementById(`count-${status}`).textContent = visible.length;
+      });
+    }
+
+    function applyFilters() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const prio = document.getElementById("priorityFilter").value;
+      document.querySelectorAll(".task-card").forEach((card) => {
+        const matchesText =
+          !q || card.dataset.title.includes(q) || card.dataset.desc.includes(q);
+        const matchesPrio = prio === "all" || card.dataset.priority === prio;
+        card.style.display = matchesText && matchesPrio ? "" : "none";
+      });
+      updateCounts();
+    }
+
+    document.getElementById("searchInput").addEventListener("input", applyFilters);
+    document.getElementById("priorityFilter").addEventListener("change", applyFilters);
+
+    document.getElementById("taskForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      const payload = Object.fromEntries(formData.entries());
+      const res = await fetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        location.reload();
+      }
+    });
+
+    async function moveTask(id, newStatus) {
+      const res = await fetch(`/api/tasks/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (res.ok) {
+        location.reload();
+      }
+    }
+
+    async function deleteTask(id) {
+      const res = await fetch(`/api/tasks/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        location.reload();
+      }
+    }
+
+    // Drag and Drop
+    let draggedId = null;
+    document.querySelectorAll(".task-card").forEach((card) => {
+      card.addEventListener("dragstart", () => {
+        draggedId = card.dataset.id;
+        card.classList.add("dragging");
+      });
+      card.addEventListener("dragend", () => {
+        card.classList.remove("dragging");
+      });
+    });
+
+    document.querySelectorAll(".card-list").forEach((list) => {
+      list.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        list.classList.add("drag-over");
+      });
+      list.addEventListener("dragleave", () => {
+        list.classList.remove("drag-over");
+      });
+      list.addEventListener("drop", async (e) => {
+        e.preventDefault();
+        list.classList.remove("drag-over");
+        if (draggedId) {
+          await moveTask(draggedId, list.dataset.status);
+        }
+      });
+    });
+
+    updateCounts();
+  </script>
+</body>
+</html>
